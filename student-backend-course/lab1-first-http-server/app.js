@@ -1,4 +1,4 @@
-const express = require('express');
+const express = require("express");
 const app = express();
 const port = 3002;
 
@@ -8,49 +8,50 @@ app.use((req, res, next) => {
   next();
 });
 
-// 1. Текстовый
-app.get('/', (req, res) => {
-  res.send('Hello, студент!');
+// 1. Текстовый эндпоинт
+app.get("/", (req, res) => {
+  res.send("Добро пожаловать в API!");
 });
 
-// 2. JSON-эндпоинт 1 — блюда
-app.get('/api/dishes', (req, res) => {
+// 2. Простой JSON (Пользователи)
+app.get("/api/users", (req, res) => {
   res.json({
-    dishes: [
-      { id: 1, name: 'Borscht', price: 300 },
-      { id: 2, name: 'Pelmeni', price: 250 }
-    ]
+    users: [
+      { id: 1, name: "Иван", email: "ivan@mail.com", role: "admin" },
+      { id: 2, name: "Мария", email: "maria@mail.com", role: "user" },
+      { id: 3, name: "Петр", email: "petr@mail.com", role: "user" },
+    ],
   });
 });
 
-// 3. JSON-эндпоинт 2 — меню
-app.get('/api/menus', (req, res) => {
+// 3. Простой JSON (Компании)
+app.get("/api/companies", (req, res) => {
   res.json({
-    menus: [
-      { id: 101, name: 'Lunch Menu', items: ['Borscht', 'Pelmeni'] },
-      { id: 102, name: 'Dinner Menu', items: ['Steak', 'Salad'] }
-    ]
+    companies: [
+      { id: 10, name: "TechCorp", industry: "IT" },
+      { id: 11, name: "Foodies", industry: "Food" },
+    ],
   });
 });
 
-// 4. Параметризированный — блюдо по ID
-app.get('/api/dishes/:id', (req, res) => {
-  const dishId = parseInt(req.params.id);
+// 4. Параметризированный эндпоинт (Пользователь по ID)
+app.get("/api/users/:id", (req, res) => {
+  const userId = parseInt(req.params.id);
   res.json({
-    requestedId: dishId,
-    status: 'success',
-    message: `Информация о блюде с ID ${dishId}`,
-    dish: {
-      id: dishId,
-      name: `Блюдо ${dishId}`,
-      price: 200 + dishId * 10
-    }
+    requestedId: userId,
+    status: "success",
+    message: `Информация о пользователе с ID ${userId}`,
+    user: {
+      id: userId,
+      name: `Пользователь_${userId}`,
+      email: `user${userId}@example.com`,
+    },
   });
 });
 
-// 5. 404
+// 5. Обработка ошибки 404
 app.use((req, res) => {
-  res.status(404).json({ error: 'Маршрут не найден' });
+  res.status(404).json({ error: "Not Found" });
 });
 
 app.listen(port, () => {
