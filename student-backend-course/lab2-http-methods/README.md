@@ -1,9 +1,9 @@
 # Лабораторная работа №2: HTTP-методы: обработка GET, POST,
 PUT, DELETE
 
-**Студент:** [Ваше ФИО]  
-**Группа:** [Ваша группа]  
-**Вариант:** 14 (Рестораны, продвинутый уровень)  
+**Студент:** [Агафонова Софья Сергеевна]  
+**Группа:** [ПИЖ-б-о-25-1]  
+**Вариант:** 2 (Пользователи, продвинутый уровень)  
 **Технология:** Node.js + Express
 
 ---
@@ -198,17 +198,16 @@ npm run dev-example
 
 ## Выполнение индивидуального задания
 
-**Вариант 14** — Рестораны (restaurants).  
-**Поля:** id, name, cuisine, address, rating  
-**Дополнительные функции:** поиск по name, сортировка, пагинация, PATCH, массовые операции, статистика (средний рейтинг), связи по кухне, логирование в файл, глобальный обработчик ошибок.
+**Вариант 2** — Пользователи (users).  
+**Поля:** id, name, age, city 
+**Дополнительные функции:** частичное обновление (PATCH /users/:id — обновление только переданных полей); массовые операции (DELETE /users — удалить все элементы, POST /users/bulk — создать несколько элементов за раз); дополнительные эндпоинты (GET /users/stats — статистика (количество пользователей, средний возраст), GET /users/:id/related — пользователи из того же города); логирование в файл (запись всех запросов в файл access.log); обработка ошибок 500 (глобальный обработчик ошибок сервера).
 
 ### Код сервера (app.js)
 
-Вариант 14** — Рестораны (restaurants), средний уровень.
-
-**Поля сущности:** id, name, cuisine, address, rating  
+**Вариант 2** — Пользователи (users), средний уровень.
+**Поля сущности:** id, name, age, city
 **Дополнительные функции (средний уровень):**
-- Валидация входных данных (обязательные поля, тип, диапазон) с возвратом 400 Bad Request
+- Валидация входных данных (обязательные поля name, age, city; проверка типа и диапазона возраста) с возвратом 400 Bad Request.
 - Поиск по `name` (query-параметр `search`)
 - Сортировка по любому полю (`sort`, `order`)
 - Пагинация (`page`, `limit`)
@@ -219,44 +218,50 @@ npm run dev-example
 ### Код сервера (`app.js`)
 
 ```javascript
-
-const express = require('express');
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
 const app = express();
 const port = 3001;
 
-// Middleware для парсинга JSON из тела запроса
+// Middleware для парсинга JSON
 app.use(express.json());
 
-// Middleware для логирования запросов
+// Логирование всех запросов в файл access.log
 app.use((req, res, next) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  const logEntry = `[${new Date().toISOString()}] ${req.method} ${req.url}\n`;
+  fs.appendFile(path.join(__dirname, "access.log"), logEntry, (err) => {
+    if (err) console.error("Ошибка записи лога:", err);
+  });
   next();
 });
 
-// ХРАНИЛИЩЕ ДАННЫХ В ПАМЯТИ 
-let restaurants = [
-  { id: 1, name: 'Пушкин', cuisine: 'Русская', address: 'Москва, Тверской б-р, 26А', rating: 4.8 },
-  { id: 2, name: 'Bologna', cuisine: 'Итальянская', address: 'Москва, ул. Арбат, 10', rating: 4.5 },
-  { id: 3, name: 'Sushi Bar', cuisine: 'Японская', address: 'СПб, Невский пр., 50', rating: 4.2 },
-  { id: 4, name: 'Provence', cuisine: 'Французская', address: 'Москва, Кутузовский пр., 12', rating: 4.9 }
+// ХРАНИЛИЩЕ ДАННЫХ В ПАМЯТИ
+let users = [
+  { id: 1, name: "Иван Иванов", age: 25, city: "Москва" },
+  { id: 2, name: "Петр Петров", age: 30, city: "СПб" },
+  { id: 3, name: "Анна Сидорова", age: 22, city: "Казань" },
+  { id: 4, name: "Мария Кузнецова", age: 35, city: "Москва" },
 ];
-
 let nextId = 5;
 
-// GET /restaurants — список с поиском, сортировкой и пагинацией
-app.get('/restaurants', (req, res) => {
-  let result = [...restaurants];
+// Вспомогательная функция поиска пользователя по ID
+const findUserIndex = (id) => users.findIndex((u) => u.id === id);
 
-  // 1. ПОИСК по name (query: ?search=...)
+// GET /users — список с поиском, сортировкой и пагинацией
+app.get("/users", (req, res) => {
+  let result = [...users];
+
+  // Поиск по имени
   if (req.query.search) {
     const search = req.query.search.toLowerCase();
-    result = result.filter(r => r.name.toLowerCase().includes(search));
+    result = result.filter((u) => u.name.toLowerCase().includes(search));
   }
 
-  // 2. СОРТИРОВКА (query: ?sort=field&order=asc|desc)
+  // Сортировка
   if (req.query.sort) {
     const field = req.query.sort;
-    const order = req.query.order === 'desc' ? -1 : 1;
+    const order = req.query.order === "desc" ? -1 : 1;
     result.sort((a, b) => {
       if (a[field] < b[field]) return -1 * order;
       if (a[field] > b[field]) return 1 * order;
@@ -264,7 +269,7 @@ app.get('/restaurants', (req, res) => {
     });
   }
 
-  // 3. ПАГИНАЦИЯ (query: ?page=1&limit=2)
+  // Пагинация
   if (req.query.page && req.query.limit) {
     const page = parseInt(req.query.page);
     const limit = parseInt(req.query.limit);
@@ -272,102 +277,147 @@ app.get('/restaurants', (req, res) => {
     result = result.slice(start, start + limit);
   }
 
-  res.json({ count: result.length, restaurants: result });
+  res.json({ count: result.length, users: result });
 });
 
-// GET /restaurants/:id — один ресторан
-app.get('/restaurants/:id', (req, res) => {
+// GET /users/:id — один пользователь
+app.get("/users/:id", (req, res) => {
   const id = parseInt(req.params.id);
-  const restaurant = restaurants.find(r => r.id === id);
-  if (!restaurant) {
-    return res.status(404).json({ error: 'Ресторан не найден' });
+  const user = users.find((u) => u.id === id);
+  if (!user) {
+    return res.status(404).json({ error: "Пользователь не найден" });
   }
-  res.json(restaurant);
+  res.json(user);
 });
 
-// POST /restaurants — создание с валидацией
-app.post('/restaurants', (req, res) => {
-  const { name, cuisine, address, rating } = req.body;
+// POST /users — создание с валидацией
+app.post("/users", (req, res) => {
+  const { name, age, city } = req.body;
 
-  // Проверка обязательных полей
-  if (!name || !cuisine) {
-    return res.status(400).json({ error: 'Поля name и cuisine обязательны' });
+  if (!name || typeof age !== "number" || !city) {
+    return res
+      .status(400)
+      .json({ error: "Поля name, age (число) и city обязательны" });
+  }
+  if (age < 0) {
+    return res
+      .status(400)
+      .json({ error: "Возраст не может быть отрицательным" });
   }
 
-  // Проверка типа и допустимых значений для rating
-  if (rating !== undefined) {
-    if (typeof rating !== 'number') {
-      return res.status(400).json({ error: 'Поле rating должно быть числом' });
+  const newUser = { id: nextId++, name, age, city };
+  users.push(newUser);
+  res.status(201).json(newUser);
+});
+
+// PUT /users/:id — полное обновление
+app.put("/users/:id", (req, res) => {
+  const id = parseInt(req.params.id);
+  const index = findUserIndex(id);
+  if (index === -1)
+    return res.status(404).json({ error: "Пользователь не найден" });
+
+  const { name, age, city } = req.body;
+  if (!name || typeof age !== "number" || !city) {
+    return res.status(400).json({ error: "Поля name, age и city обязательны" });
+  }
+  if (age < 0)
+    return res
+      .status(400)
+      .json({ error: "Возраст не может быть отрицательным" });
+
+  users[index] = { id, name, age, city };
+  res.json(users[index]);
+});
+
+// PATCH /users/:id — частичное обновление
+app.patch("/users/:id", (req, res) => {
+  const id = parseInt(req.params.id);
+  const index = findUserIndex(id);
+  if (index === -1)
+    return res.status(404).json({ error: "Пользователь не найден" });
+
+  const updates = req.body;
+  if ("age" in updates) {
+    if (typeof updates.age !== "number" || updates.age < 0) {
+      return res
+        .status(400)
+        .json({ error: "Поле age должно быть положительным числом" });
     }
-    if (rating < 0 || rating > 5) {
-      return res.status(400).json({ error: 'Поле rating должно быть в диапазоне от 0 до 5' });
-    }
   }
 
-  const newRestaurant = {
-    id: nextId++,
-    name,
-    cuisine,
-    address: address || '',
-    rating: rating !== undefined ? rating : 0
-  };
-  restaurants.push(newRestaurant);
-  res.status(201).json(newRestaurant);
+  users[index] = { ...users[index], ...updates };
+  res.json(users[index]);
 });
 
-// PUT /restaurants/:id — полное обновление
-app.put('/restaurants/:id', (req, res) => {
+// DELETE /users/:id — удаление одного
+app.delete("/users/:id", (req, res) => {
   const id = parseInt(req.params.id);
-  const index = restaurants.findIndex(r => r.id === id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Ресторан не найден' });
-  }
-
-  const { name, cuisine, address, rating } = req.body;
-
-  // Валидация
-  if (!name || !cuisine) {
-    return res.status(400).json({ error: 'Поля name и cuisine обязательны' });
-  }
-  if (rating !== undefined && (typeof rating !== 'number' || rating < 0 || rating > 5)) {
-    return res.status(400).json({ error: 'Поле rating должно быть числом от 0 до 5' });
-  }
-
-  restaurants[index] = {
-    id,
-    name,
-    cuisine,
-    address: address || '',
-    rating: rating !== undefined ? rating : 0
-  };
-  res.json(restaurants[index]);
-});
-
-// DELETE /restaurants/:id — удаление (204 No Content)
-app.delete('/restaurants/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = restaurants.findIndex(r => r.id === id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Ресторан не найден' });
-  }
-  restaurants.splice(index, 1);
-  // 204 No Content — успешное удаление без тела ответа
+  const index = findUserIndex(id);
+  if (index === -1)
+    return res.status(404).json({ error: "Пользователь не найден" });
+  users.splice(index, 1);
   res.status(204).send();
 });
 
-// ОБРАБОТКА 404 (для всех остальных маршрутов)
-app.use((req, res) => {
-  res.status(404).json({ error: 'Маршрут не найден' });
+// DELETE /users — удалить все элементы
+app.delete("/users", (req, res) => {
+  users = [];
+  res.status(204).send();
 });
 
-// ЗАПУСК СЕРВЕРА
+// POST /users/bulk — создать несколько элементов за раз
+app.post("/users/bulk", (req, res) => {
+  const bulkUsers = req.body;
+  if (!Array.isArray(bulkUsers)) {
+    return res.status(400).json({ error: "Ожидается массив пользователей" });
+  }
+  const created = [];
+  for (const u of bulkUsers) {
+    if (!u.name || typeof u.age !== "number" || !u.city) continue; // пропускаем некорректные
+    if (u.age < 0) continue;
+    const newUser = { id: nextId++, name: u.name, age: u.age, city: u.city };
+    users.push(newUser);
+    created.push(newUser);
+  }
+  res.status(201).json(created);
+});
+
+// GET /users/stats — статистика (количество, средний возраст)
+app.get("/users/stat", (req, res) => {
+  const count = users.length;
+  const avgAge =
+    count > 0 ? users.reduce((sum, u) => sum + u.age, 0) / count : 0;
+  res.json({ count, average_age: Math.round(avgAge * 100) / 100 });
+});
+
+// GET /users/:id/related — пользователи из того же города
+app.get("/users/:id/related", (req, res) => {
+  const id = parseInt(req.params.id);
+  const user = users.find((u) => u.id === id);
+  if (!user) return res.status(404).json({ error: "Пользователь не найден" });
+
+  const related = users.filter((u) => u.id !== id && u.city === user.city);
+  res.json({ user_id: id, city: user.city, related_users: related });
+});
+
+// Глобальный обработчик ошибок 500
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ error: "Внутренняя ошибка сервера" });
+});
+
+// Обработчик 404
+app.use((req, res) => {
+  res.status(404).json({ error: "Маршрут не найден" });
+});
+
 app.listen(port, () => {
   console.log(`Сервер запущен на http://localhost:${port}`);
 });
+
 ```
-
 ---
-
 
 ### Команды для запуска
 
@@ -379,35 +429,35 @@ npm run dev
 
 ### Скриншоты всех запросов из Postman с ответами
 
-#### 1.1. GET All Restaurants  
-![GET All Restaurants](screenshots/вар1.PNG)
+#### 1.1. GET All Users  
+![GET All Users](screenshots/1.png)
 
-#### 1.2. GET Restaurant by ID
-![GET Restaurant by ID](screenshots/вар2.PNG)
+#### 1.2. GET Name
+![GET Name](screenshots/2.png)
 
-#### 1.3. GET Search
-![GET Search](screenshots/varseach1.jpg)
+#### 1.3. GET Age
+![GET Age](screenshots/3.png)
 
-#### 1.4. GET Sort
-![GET Sort](screenshots/varsort.jpg)
+#### 1.4. POST Create User
+![POST Create User](screenshots/4.png)
 
-#### 1.5. GET Pagination
-![GET Pagination](screenshots/varpag.jpg)
+#### 1.5. PATCH Update
+![PATCH Update](screenshots/5.png)
 
-#### 1.6. POST Create Restaurant
-![POST Create Restaurant](screenshots/varpost.PNG)
+#### 1.6. POST All Users
+![POST All Users](screenshots/6.png)
 
-#### 1.7. PUT Update Restaurant  
-![PUT Update Restaurant](screenshots/varput.PNG)
+#### 1.7. GET Related Users  
+![GET Related Users](screenshots/7.png)
 
-#### 1.8. DELETE Delete Restaurant 
-![DELETE Delete Restaurant](screenshots/vardelete.jpg)
+#### 1.8. DELETE Delete User 
+![DELETE Delete User](screenshots/8.png)
 
-#### 1.9. GET Nonexistent Restaurant (404)
-![404 Not Found](screenshots/varerror.jpg)
+#### 1.9. GET Nonexistent User (404)
+![404 Not Found](screenshots/9.png)
 
 #### 1.10. POST Invalid Data (400)
-![400 Bad Request](screenshots/varerpost.jpg)
+![400 Bad Request](screenshots/10.png)
 
 ---
 
