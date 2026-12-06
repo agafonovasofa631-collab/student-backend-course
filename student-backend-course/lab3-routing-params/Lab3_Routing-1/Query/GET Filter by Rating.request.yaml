@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/companies?filter=rating:4.5"
+method: GET
+queryParams:
+  filter: rating:4.5
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Фильтр по рейтингу работает\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.items[0].name).to.eql(\"VK\"); \r
+
+      });"
+    language: text/javascript
+order: 5000

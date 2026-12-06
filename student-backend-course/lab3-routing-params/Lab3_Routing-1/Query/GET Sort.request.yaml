@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/companies?sort=rating&order=desc"
+method: GET
+queryParams:
+  sort: rating
+  order: desc
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Первый элемент - с самым высоким рейтингом\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.items[0].name).to.eql(\"Тинькофф\"); // У него рейтинг 4.9\r
+
+      });"
+    language: text/javascript
+order: 2000

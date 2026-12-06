@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/companies?limit=500"
+method: GET
+queryParams:
+  limit: "500"
+scripts:
+  - type: afterResponse
+    code: pm.test("Статус 400 Bad Request", () => pm.response.to.have.status(400));
+    language: text/javascript
+order: 6000

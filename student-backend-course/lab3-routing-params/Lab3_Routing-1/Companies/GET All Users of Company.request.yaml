@@ -1,0 +1,34 @@
+$kind: http-request
+url: "{{base_url}}/companies/1/users"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Данные компании верны\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.companyName).to.eql(\"Яндекс\");\r
+
+      \    pm.expect(data.industry).to.eql(\"IT\");\r
+
+      \    pm.expect(data.city).to.eql(\"Москва\");\r
+
+      });\r
+
+      pm.test(\"Есть массив users и все они из компании 1\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.users).to.be.an('array');\r
+
+      \    data.users.forEach(user => {\r
+
+      \        pm.expect(user.companyId).to.eql(1);\r
+
+      \    });\r
+
+      });"
+    language: text/javascript
+order: 1000

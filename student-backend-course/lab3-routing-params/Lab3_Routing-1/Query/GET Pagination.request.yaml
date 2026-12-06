@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/companies?page=1&limit=2"
+method: GET
+queryParams:
+  page: "1"
+  limit: "2"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Пагинация работает\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.limit).to.eql(2);\r
+
+      \    pm.expect(data.items.length).to.eql(2); // Пришло ровно 2\r
+
+      \    pm.expect(data.totalPages).to.eql(2);   // Всего 4 компании -> 2 страницы\r
+
+      });"
+    language: text/javascript
+order: 3000

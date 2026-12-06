@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{base_url}}/cities/Москва/companies"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Все компании из Москвы\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.city).to.eql(\"Москва\");\r
+
+      \    // В базе 3 компании из Москвы (Яндекс, Сбер, Тинькофф)\r
+
+      \    pm.expect(data.count).to.eql(3); \r
+
+      \    data.companies.forEach(company => {\r
+
+      \        pm.expect(company.city).to.eql(\"Москва\");\r
+
+      \    });\r
+
+      });"
+    language: text/javascript
+order: 3000

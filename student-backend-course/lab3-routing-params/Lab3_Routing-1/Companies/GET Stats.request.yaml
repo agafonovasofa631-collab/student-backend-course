@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/users/stats"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Статус 200 OK\", () => pm.response.to.have.status(200));\r
+
+      pm.test(\"Статистика посчитана верно\", () => {\r
+
+      \    const data = pm.response.json();\r
+
+      \    pm.expect(data.count).to.eql(5); // Всего 5 юзеров\r
+
+      \    pm.expect(data.min).to.eql(22);  // Петр\r
+
+      \    pm.expect(data.max).to.eql(35);  // Олег\r
+
+      \    // Сумма возрастов: 25+30+22+28+35 = 140. 140/5 = 28\r
+
+      \    pm.expect(data.average).to.eql(28); \r
+
+      });"
+    language: text/javascript
+order: 4000
